@@ -55,11 +55,11 @@ export default function NewBatchForm({ onCreate, submitting }) {
             required
             value={form.supplier}
             onChange={(e) => update("supplier", e.target.value)}
-            placeholder="e.g. Al-Noor Traders"
+            placeholder="e.g. Gaddafi Traders"
           />
         </div>
         <div className="field">
-          <label className="field-label">Total batch cost ($)</label>
+          <label className="field-label">Total batch cost (Rs.)</label>
           <input
             required
             type="number"

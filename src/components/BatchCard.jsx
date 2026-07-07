@@ -13,7 +13,7 @@ export default function BatchCard({ batch, onSell }) {
     ? Math.round((quantity_remaining / quantity_bought) * 100)
     : 0;
 
-  const money = (n) => `$${Number(n).toFixed(2)}`;
+  const money = (n) => `${Number(n).toFixed(2)} Rs`;
 
   return (
     <div className="batch-ticket">

@@ -5,10 +5,11 @@ const sql = neon(process.env.DATABASE_URL);
 // GET  /api/sales -> profit margin analytics for closed (sold_out) batches
 // POST /api/sales -> record a sale against a batch, atomically
 //
-// v2: the sale price is chosen at the point of sale (sale_price_per_unit),
-// not read from a fixed value on the batch, since margin can vary sale to
-// sale. Net profit per closed batch is simply total revenue collected
-// across all its sales minus the batch's total_cost.
+// v3: the modal now captures total_amount_received directly (what the
+// customer actually paid), and sale_price_per_unit is derived from that
+// for the sales table / log, rather than the other way round. This keeps
+// total_amount_received exactly equal to what was entered, with no
+// rounding drift from multiplying a derived per-unit price back out.
 export default async function handler(req, res) {
   if (req.method === "GET") {
     try {
@@ -33,17 +34,17 @@ export default async function handler(req, res) {
   }
 
   if (req.method === "POST") {
-    const { batch_id, quantity_sold, sale_price_per_unit } = req.body || {};
+    const { batch_id, quantity_sold, total_amount_received } = req.body || {};
 
     if (!batch_id || !quantity_sold || quantity_sold <= 0) {
       return res
         .status(400)
         .json({ error: "batch_id and a positive quantity_sold are required." });
     }
-    if (!sale_price_per_unit || sale_price_per_unit <= 0) {
+    if (!total_amount_received || total_amount_received <= 0) {
       return res
         .status(400)
-        .json({ error: "A positive sale_price_per_unit is required." });
+        .json({ error: "A positive total_amount_received is required." });
     }
 
     // Row-level locking (SELECT ... FOR UPDATE) with conditional branching needs a
@@ -73,7 +74,8 @@ export default async function handler(req, res) {
 
       const newRemaining = batch.quantity_remaining - quantity_sold;
       const status = newRemaining === 0 ? "sold_out" : "active";
-      const totalAmount = quantity_sold * sale_price_per_unit;
+      const salePricePerUnit =
+        Math.round((total_amount_received / quantity_sold) * 100) / 100;
 
       await client.query(
         `UPDATE inventory_batches
@@ -86,7 +88,7 @@ export default async function handler(req, res) {
         `INSERT INTO sales (batch_id, quantity_sold, sale_price_per_unit, total_amount_received)
          VALUES ($1, $2, $3, $4)
          RETURNING id, batch_id, quantity_sold, sale_price_per_unit, total_amount_received, created_at`,
-        [batch_id, quantity_sold, sale_price_per_unit, totalAmount],
+        [batch_id, quantity_sold, salePricePerUnit, total_amount_received],
       );
 
       await client.query("COMMIT");

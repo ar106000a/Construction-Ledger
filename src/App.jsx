@@ -71,11 +71,11 @@ export default function App() {
     }
   }
 
-  async function handleRecordSale(batchId, quantity, unitPrice) {
+  async function handleRecordSale(batchId, quantity, totalAmount) {
     await api.recordSale({
       batch_id: batchId,
       quantity_sold: quantity,
-      sale_price_per_unit: unitPrice,
+      total_amount_received: totalAmount,
     });
     showToast("Sale logged.");
     setSellingBatch(null);

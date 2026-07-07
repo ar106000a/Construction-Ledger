@@ -13,7 +13,7 @@ const overlayStyle = {
 
 export default function SaleModal({ batch, onClose, onSubmit }) {
   const [quantity, setQuantity] = useState("");
-  const [price, setPrice] = useState("");
+  const [totalAmount, setTotalAmount] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -21,7 +21,7 @@ export default function SaleModal({ batch, onClose, onSubmit }) {
     e.preventDefault();
     setError("");
     const qty = parseInt(quantity, 10);
-    const unitPrice = parseFloat(price);
+    const total = parseFloat(totalAmount);
 
     if (!qty || qty < 1) {
       setError("Enter a quantity of at least 1.");
@@ -31,14 +31,14 @@ export default function SaleModal({ batch, onClose, onSubmit }) {
       setError(`Only ${batch.quantity_remaining} units remain in this batch.`);
       return;
     }
-    if (!unitPrice || unitPrice <= 0) {
-      setError("Enter a sale price greater than 0.");
+    if (!total || total <= 0) {
+      setError("Enter a total amount received greater than 0.");
       return;
     }
 
     setSubmitting(true);
     try {
-      await onSubmit(batch.id, qty, unitPrice);
+      await onSubmit(batch.id, qty, total);
     } catch (err) {
       setError(err.message || "Could not record sale.");
     } finally {
@@ -46,10 +46,10 @@ export default function SaleModal({ batch, onClose, onSubmit }) {
     }
   }
 
-  const total =
-    quantity && price
-      ? (parseFloat(quantity) * parseFloat(price)).toFixed(2)
-      : "0.00";
+  const impliedUnitPrice =
+    quantity && totalAmount && parseInt(quantity, 10) > 0
+      ? (parseFloat(totalAmount) / parseInt(quantity, 10)).toFixed(2)
+      : null;
 
   return (
     <div style={overlayStyle} onClick={onClose}>
@@ -81,14 +81,14 @@ export default function SaleModal({ batch, onClose, onSubmit }) {
           style={{ marginBottom: 12 }}
         />
 
-        <label className="field-label">Sale price / unit ($)</label>
+        <label className="field-label">Total amount received (Rs)</label>
         <input
           type="number"
           step="0.01"
           min="0.01"
-          value={price}
-          onChange={(e) => setPrice(e.target.value)}
-          placeholder={`avg cost was $${batch.avg_cost_per_unit}`}
+          value={totalAmount}
+          onChange={(e) => setTotalAmount(e.target.value)}
+          placeholder={`avg cost was ${batch.avg_cost_per_unit}Rs`}
           required
         />
 
@@ -99,7 +99,13 @@ export default function SaleModal({ batch, onClose, onSubmit }) {
             marginTop: 10,
           }}
         >
-          Total due: <strong>${total}</strong>
+          {impliedUnitPrice ? (
+            <>
+              Works out to <strong>{impliedUnitPrice} Rs</strong> / unit
+            </>
+          ) : (
+            "Enter quantity and total to see the price per unit"
+          )}
         </p>
 
         <div style={{ display: "flex", gap: 8, marginTop: 14 }}>

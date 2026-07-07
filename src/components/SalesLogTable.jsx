@@ -87,7 +87,7 @@ export default function SalesLogTable({ batches }) {
   }
 
   const totalPages = Math.max(Math.ceil(total / PAGE_SIZE), 1);
-  const money = (n) => `$${Number(n).toFixed(2)}`;
+  const money = (n) => `${Number(n).toFixed(2)} Rs`;
 
   return (
     <div>
